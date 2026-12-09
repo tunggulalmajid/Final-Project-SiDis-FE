@@ -24,10 +24,16 @@ apiClient.interceptors.response.use(
     const status = error.response?.status;
     const payload = error.response?.data;
 
-    if (status === 401 && !error.config?.url?.includes('/auth/login')) {
+    const hadToken = Boolean(localStorage.getItem('posyandu_token'));
+    const publicPaths = ['/', '/login', '/register', '/artikel'];
+    const isOnPublicPage = publicPaths.some(
+      (p) => window.location.pathname === p || window.location.pathname.startsWith('/artikel/')
+    );
+
+    if (status === 401 && hadToken && !error.config?.url?.includes('/auth/login')) {
       localStorage.removeItem('posyandu_token');
       localStorage.removeItem('posyandu_user');
-      if (window.location.pathname !== '/login') {
+      if (!isOnPublicPage) {
         window.location.href = '/login';
       }
     }
