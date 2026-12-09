@@ -10,6 +10,7 @@
 <script setup>
 import { computed } from 'vue';
 import { Line } from 'vue-chartjs';
+import { useThemeStore } from '@/stores/themeStore';
 import {
   Chart as ChartJS,
   CategoryScale,
@@ -29,11 +30,14 @@ const props = defineProps({
   mode: { type: String, default: 'bb' } // 'bb' | 'tb'
 });
 
+const themeStore = useThemeStore();
+
 function cssVar(name) {
   return getComputedStyle(document.documentElement).getPropertyValue(name).trim();
 }
 
 const chartData = computed(() => {
+  void themeStore.isDark;
   const signalBlue = cssVar('--color-signal-blue');
   const activeTeal = cssVar('--color-active-teal');
   const iceTint = cssVar('--color-ice-tint');
@@ -63,6 +67,7 @@ const chartData = computed(() => {
 });
 
 const chartOptions = computed(() => {
+  void themeStore.isDark;
   const midnight = cssVar('--color-midnight-harbor');
   const slate = cssVar('--color-slate-channel');
   const seaFog = cssVar('--color-sea-fog');

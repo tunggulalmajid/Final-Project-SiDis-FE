@@ -1,6 +1,9 @@
 <template>
-  <div class="min-h-screen flex items-center justify-center bg-ice-tint/40 px-4 py-12">
-    <div class="w-full max-w-[440px] bg-canvas-white rounded-card shadow-xl p-8">
+  <div class="relative min-h-screen flex items-center justify-center bg-ice-tint/40 px-4 py-12">
+    <div class="fixed top-5 right-5 z-20">
+      <ThemeToggle />
+    </div>
+    <div class="w-full max-w-[440px] bg-canvas-white rounded-card border border-sea-fog shadow-xl p-8">
       <div class="text-center mb-7">
         <RouterLink to="/" class="inline-flex items-center gap-2 text-2xl font-extrabold text-signal-blue">
           <HeartPulse class="w-7 h-7 text-signal-blue" />
@@ -66,6 +69,7 @@ import { RouterLink, useRouter, useRoute } from 'vue-router';
 import { HeartPulse, LogIn } from 'lucide-vue-next';
 import BaseInput from '@/components/common/BaseInput.vue';
 import BaseButton from '@/components/common/BaseButton.vue';
+import ThemeToggle from '@/components/common/ThemeToggle.vue';
 import { useAuthStore } from '@/stores/authStore';
 import { useToastStore } from '@/stores/toastStore';
 

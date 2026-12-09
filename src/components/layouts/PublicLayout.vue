@@ -12,7 +12,7 @@
           <RouterLink to="/#kalkulator" class="hover:text-midnight-harbor transition-colors">
             Cek Status Gizi
           </RouterLink>
-          <RouterLink to="/artikel" class="hover:text-midnight-harbor transition-colors">
+          <RouterLink to="/#artikel" class="hover:text-midnight-harbor transition-colors">
             Artikel Edukasi
           </RouterLink>
           <RouterLink v-if="!auth.isAuthenticated" to="/login" class="hover:text-midnight-harbor transition-colors">
@@ -21,6 +21,7 @@
         </nav>
 
         <div class="flex items-center gap-3">
+          <ThemeToggle />
           <RouterLink v-if="auth.isAuthenticated" :to="auth.getDashboardPath()">
             <BaseButton size="sm">
               <LayoutDashboard class="w-4 h-4" />
@@ -90,6 +91,7 @@
 import { RouterLink } from 'vue-router';
 import { HeartPulse, LayoutDashboard } from 'lucide-vue-next';
 import BaseButton from '@/components/common/BaseButton.vue';
+import ThemeToggle from '@/components/common/ThemeToggle.vue';
 import { useAuthStore } from '@/stores/authStore';
 
 const auth = useAuthStore();

@@ -43,6 +43,6 @@ const variantClasses = computed(() => {
   if (props.variant === 'soft') {
     return 'bg-ice-tint text-midnight-harbor hover:bg-light-mist';
   }
-  return 'bg-signal-blue text-canvas-white hover:shadow-md active:scale-[0.99]';
+  return 'bg-signal-blue text-on-accent hover:shadow-md active:scale-[0.99]';
 });
 </script>

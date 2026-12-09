@@ -1,9 +1,8 @@
 <template>
   <div
     :class="[
-      'bg-canvas-white rounded-card p-5 transition-shadow duration-150',
-      bordered ? 'border border-sea-fog' : 'shadow-xl',
-      tinted ? 'bg-ice-tint' : ''
+      'rounded-card p-5 border border-sea-fog shadow-xl transition-shadow duration-150',
+      tinted ? 'bg-ice-tint' : 'bg-canvas-white'
     ]"
   >
     <slot />

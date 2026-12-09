@@ -1,5 +1,5 @@
 <template>
-  <div class="bg-canvas-white rounded-card border border-sea-fog overflow-hidden">
+  <div class="bg-canvas-white rounded-card border border-sea-fog shadow-xl overflow-hidden">
     <div v-if="loading" class="p-8 text-center text-slate-channel text-sm">
       Memuat data...
     </div>
