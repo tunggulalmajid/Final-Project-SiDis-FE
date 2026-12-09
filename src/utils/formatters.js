@@ -79,3 +79,12 @@ export function formatRoleLabel(role) {
   };
   return map[role] || role;
 }
+
+export function resolveMediaUrl(url) {
+  if (!url) return '';
+  if (url.startsWith('http://') || url.startsWith('https://') || url.startsWith('data:')) {
+    return url;
+  }
+  const base = (import.meta.env.VITE_API_GATEWAY_URL || 'http://localhost:8000').replace(/\/$/, '');
+  return `${base}${url.startsWith('/') ? url : `/${url}`}`;
+}

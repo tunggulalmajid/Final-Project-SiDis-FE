@@ -16,6 +16,13 @@ export const contentService = {
   deleteArticle(slugOrUuid) {
     return apiClient.delete(`/api/v1/articles/${slugOrUuid}`);
   },
+  uploadThumbnail(file) {
+    const formData = new FormData();
+    formData.append('file', file);
+    return apiClient.post('/api/v1/articles/upload-thumbnail', formData, {
+      headers: { 'Content-Type': 'multipart/form-data' }
+    });
+  },
   listNotifications() {
     return apiClient.get('/api/v1/notifications');
   },

@@ -43,10 +43,16 @@
           v-for="art in articles"
           :key="art.uuid"
           :to="`${basePath}/${art.slug || art.uuid}`"
-          class="group bg-canvas-white rounded-card shadow-xl overflow-hidden flex flex-col transition-transform hover:-translate-y-0.5"
+          class="group bg-canvas-white rounded-card border border-sea-fog shadow-xl overflow-hidden flex flex-col transition-transform hover:-translate-y-0.5"
         >
-          <div class="h-44 bg-ice-tint flex items-center justify-center">
-            <BookOpen class="w-10 h-10 text-signal-blue" />
+          <div class="h-44 bg-ice-tint flex items-center justify-center overflow-hidden">
+            <img
+              v-if="art.thumbnail_url"
+              :src="resolveMediaUrl(art.thumbnail_url)"
+              :alt="art.judul"
+              class="w-full h-full object-cover"
+            />
+            <BookOpen v-else class="w-10 h-10 text-signal-blue" />
           </div>
           <div class="p-5 flex-1 flex flex-col">
             <span class="self-start bg-ice-tint text-signal-blue text-xs font-semibold px-2.5 py-1 rounded-badge">
@@ -76,7 +82,7 @@ import BaseInput from '@/components/common/BaseInput.vue';
 import BaseCard from '@/components/common/BaseCard.vue';
 import EmptyState from '@/components/common/EmptyState.vue';
 import { contentService } from '@/services/contentService';
-import { formatDate, formatKategoriArtikel } from '@/utils/formatters';
+import { formatDate, formatKategoriArtikel, resolveMediaUrl } from '@/utils/formatters';
 
 const route = useRoute();
 const inDashboard = computed(() => Boolean(route.meta?.inDashboard));
