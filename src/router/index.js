@@ -3,7 +3,7 @@ import { useAuthStore } from '@/stores/authStore';
 
 const routes = [
   // Public & Auth
-  { path: '/', name: 'landing', component: () => import('@/pages/public/LandingPage.vue') },
+  { path: '/', name: 'landing', component: () => import('@/pages/public/LandingPage.vue'), meta: { guestOnly: true } },
   { path: '/artikel', name: 'public-articles', component: () => import('@/pages/public/PublicArticlesPage.vue') },
   { path: '/artikel/:slugOrUuid', name: 'article-detail', component: () => import('@/pages/public/ArticleDetailPage.vue') },
   { path: '/login', name: 'login', component: () => import('@/pages/auth/LoginPage.vue'), meta: { guestOnly: true } },
@@ -43,8 +43,15 @@ const routes = [
 const router = createRouter({
   history: createWebHistory(),
   routes,
-  scrollBehavior() {
-    return { top: 0 };
+  scrollBehavior(to) {
+    if (to.hash) {
+      return {
+        el: to.hash,
+        behavior: 'smooth',
+        top: 72
+      };
+    }
+    return { top: 0, behavior: 'smooth' };
   }
 });
 

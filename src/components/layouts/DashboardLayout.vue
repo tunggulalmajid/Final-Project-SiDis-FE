@@ -15,7 +15,7 @@
       ]"
     >
       <div class="h-18 px-6 flex items-center justify-between border-b border-sea-fog">
-        <RouterLink to="/" class="flex items-center gap-2 text-2xl font-extrabold text-signal-blue tracking-tight">
+        <RouterLink :to="auth.getDashboardPath()" class="flex items-center gap-2 text-2xl font-extrabold text-signal-blue tracking-tight">
           <HeartPulse class="w-7 h-7 text-signal-blue" />
           <span>posyandu+</span>
         </RouterLink>
@@ -92,6 +92,7 @@
         </div>
 
         <div class="flex items-center gap-3">
+          <ThemeToggle />
           <span class="hidden sm:inline-flex items-center gap-1.5 bg-ice-tint text-slate-channel text-xs font-semibold px-3 py-1.5 rounded-pill">
             <ShieldCheck class="w-3.5 h-3.5 text-signal-blue" />
             {{ formatRoleLabel(auth.role) }}
@@ -188,6 +189,7 @@ import {
 } from 'lucide-vue-next';
 import { useAuthStore } from '@/stores/authStore';
 import { useNotificationStore } from '@/stores/notificationStore';
+import ThemeToggle from '@/components/common/ThemeToggle.vue';
 import { formatDateTime, formatRoleLabel, getInitials } from '@/utils/formatters';
 
 defineProps({
