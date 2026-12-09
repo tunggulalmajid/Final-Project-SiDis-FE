@@ -97,30 +97,20 @@
         </div>
 
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <div class="space-y-1.5">
-            <label class="block text-sm font-semibold text-midnight-harbor">Kategori</label>
-            <select
-              v-model="form.kategori"
-              class="w-full bg-canvas-white border border-sea-fog rounded-input px-4 py-3 text-sm text-midnight-harbor"
-            >
-              <option value="gizi_balita">Gizi Balita</option>
-              <option value="pencegahan_stunting">Pencegahan Stunting</option>
-              <option value="imunisasi">Imunisasi</option>
-              <option value="tumbuh_kembang">Tumbuh Kembang</option>
-              <option value="kesehatan_ibu">Kesehatan Ibu</option>
-            </select>
-          </div>
-          <div class="space-y-1.5">
-            <label class="block text-sm font-semibold text-midnight-harbor">Status Publikasi</label>
-            <select
-              v-model="form.status_publikasi"
-              class="w-full bg-canvas-white border border-sea-fog rounded-input px-4 py-3 text-sm text-midnight-harbor"
-            >
-              <option value="draft">Draft</option>
-              <option value="published">Published</option>
-              <option value="archived">Archived</option>
-            </select>
-          </div>
+          <BaseSelect
+            v-model="form.kategori"
+            label="Kategori"
+            :options="kategoriOptions"
+            :searchable="false"
+            required
+          />
+          <BaseSelect
+            v-model="form.status_publikasi"
+            label="Status Publikasi"
+            :options="statusOptions"
+            :searchable="false"
+            required
+          />
         </div>
 
         <BaseInput v-model="form.ringkasan" label="Ringkasan Singkat" />
@@ -150,6 +140,7 @@ import BaseInput from '@/components/common/BaseInput.vue';
 import DataTable from '@/components/common/DataTable.vue';
 import StatusBadge from '@/components/common/StatusBadge.vue';
 import BaseModal from '@/components/common/BaseModal.vue';
+import BaseSelect from '@/components/common/BaseSelect.vue';
 import TiptapEditor from '@/components/common/TiptapEditor.vue';
 import { contentService } from '@/services/contentService';
 import { useToastStore } from '@/stores/toastStore';
@@ -171,6 +162,20 @@ const form = reactive({
   thumbnail_url: '',
   status_publikasi: 'published'
 });
+
+const kategoriOptions = [
+  { label: 'Gizi Balita', value: 'gizi_balita' },
+  { label: 'Pencegahan Stunting', value: 'pencegahan_stunting' },
+  { label: 'Imunisasi', value: 'imunisasi' },
+  { label: 'Tumbuh Kembang', value: 'tumbuh_kembang' },
+  { label: 'Kesehatan Ibu', value: 'kesehatan_ibu' }
+];
+
+const statusOptions = [
+  { label: 'Draft', value: 'draft' },
+  { label: 'Published', value: 'published' },
+  { label: 'Archived', value: 'archived' }
+];
 
 const columns = [
   { key: 'judul', label: 'Artikel' },

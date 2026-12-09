@@ -4,17 +4,13 @@
       <!-- Child Selector -->
       <BaseCard bordered>
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div class="flex items-center gap-3">
-            <label class="text-sm font-semibold text-midnight-harbor shrink-0">Pilih Balita:</label>
-            <select
+          <div class="w-full sm:w-80">
+            <BaseSelect
               v-model="selectedBalitaUuid"
+              label="Pilih Balita"
+              :options="balitaOptions"
               @change="fetchKms"
-              class="bg-canvas-white border border-sea-fog rounded-input px-4 py-2.5 text-sm font-semibold text-midnight-harbor focus:outline-none focus:border-signal-blue"
-            >
-              <option v-for="b in balitaList" :key="b.uuid" :value="b.uuid">
-                {{ b.nama_balita }} ({{ calcAgeMonthsLabel(b.tanggal_lahir) }})
-              </option>
-            </select>
+            />
           </div>
 
           <SegmentedToggle
@@ -72,10 +68,11 @@
 </template>
 
 <script setup>
-import { ref, onMounted } from 'vue';
+import { ref, computed, onMounted } from 'vue';
 import { useRoute } from 'vue-router';
 import DashboardLayout from '@/components/layouts/DashboardLayout.vue';
 import BaseCard from '@/components/common/BaseCard.vue';
+import BaseSelect from '@/components/common/BaseSelect.vue';
 import SegmentedToggle from '@/components/common/SegmentedToggle.vue';
 import DataTable from '@/components/common/DataTable.vue';
 import StatusBadge from '@/components/common/StatusBadge.vue';
@@ -86,6 +83,12 @@ import { formatDate, calcAgeMonthsLabel } from '@/utils/formatters';
 
 const route = useRoute();
 const balitaList = ref([]);
+const balitaOptions = computed(() =>
+  balitaList.value.map((b) => ({
+    label: `${b.nama_balita} (${calcAgeMonthsLabel(b.tanggal_lahir)})`,
+    value: b.uuid
+  }))
+);
 const selectedBalitaUuid = ref('');
 const chartMode = ref('bb');
 const kmsData = ref(null);

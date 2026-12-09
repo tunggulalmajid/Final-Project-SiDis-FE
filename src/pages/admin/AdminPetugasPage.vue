@@ -25,40 +25,29 @@
         <BaseInput v-model="form.no_hp" label="No. HP" />
         <BaseInput v-model="form.password" type="password" label="Kata Sandi" placeholder="Minimal 8 karakter" required />
 
-        <div class="space-y-1.5">
-          <label class="block text-sm font-semibold text-midnight-harbor">Peran (Role) *</label>
-          <select
-            v-model="form.role"
-            class="w-full bg-canvas-white border border-sea-fog rounded-input px-4 py-3 text-sm text-midnight-harbor"
-          >
-            <option value="kader">Kader Posyandu</option>
-            <option value="puskesmas">Petugas Puskesmas</option>
-            <option value="admin">Admin Sistem</option>
-            <option value="masyarakat">Masyarakat</option>
-          </select>
-        </div>
+        <BaseSelect
+          v-model="form.role"
+          label="Peran (Role)"
+          :options="roleOptions"
+          :searchable="false"
+          required
+        />
 
-        <div v-if="form.role === 'puskesmas'" class="space-y-1.5">
-          <label class="block text-sm font-semibold text-midnight-harbor">Puskesmas Pembina</label>
-          <select
-            v-model="form.puskesmas_uuid"
-            class="w-full bg-canvas-white border border-sea-fog rounded-input px-4 py-3 text-sm text-midnight-harbor"
-          >
-            <option value="">Pilih Puskesmas...</option>
-            <option v-for="pk in puskesmasList" :key="pk.uuid" :value="pk.uuid">{{ pk.nama_puskesmas }}</option>
-          </select>
-        </div>
+        <BaseSelect
+          v-if="form.role === 'puskesmas'"
+          v-model="form.puskesmas_uuid"
+          label="Puskesmas Pembina"
+          placeholder="Pilih Puskesmas..."
+          :options="puskesmasOptions"
+        />
 
-        <div v-if="form.role === 'kader' || form.role === 'masyarakat'" class="space-y-1.5">
-          <label class="block text-sm font-semibold text-midnight-harbor">Unit Posyandu</label>
-          <select
-            v-model="form.posyandu_uuid"
-            class="w-full bg-canvas-white border border-sea-fog rounded-input px-4 py-3 text-sm text-midnight-harbor"
-          >
-            <option value="">Pilih Posyandu...</option>
-            <option v-for="py in posyanduList" :key="py.uuid" :value="py.uuid">{{ py.nama_posyandu }}</option>
-          </select>
-        </div>
+        <BaseSelect
+          v-if="form.role === 'kader' || form.role === 'masyarakat'"
+          v-model="form.posyandu_uuid"
+          label="Unit Posyandu"
+          placeholder="Pilih Posyandu..."
+          :options="posyanduOptions"
+        />
 
         <div class="flex justify-end gap-2 pt-2">
           <BaseButton variant="outline" @click="modalOpen = false">Batal</BaseButton>
@@ -70,11 +59,12 @@
 </template>
 
 <script setup>
-import { ref, reactive, onMounted } from 'vue';
+import { ref, reactive, computed, onMounted } from 'vue';
 import { Plus } from 'lucide-vue-next';
 import DashboardLayout from '@/components/layouts/DashboardLayout.vue';
 import BaseButton from '@/components/common/BaseButton.vue';
 import BaseInput from '@/components/common/BaseInput.vue';
+import BaseSelect from '@/components/common/BaseSelect.vue';
 import DataTable from '@/components/common/DataTable.vue';
 import StatusBadge from '@/components/common/StatusBadge.vue';
 import BaseModal from '@/components/common/BaseModal.vue';
@@ -86,6 +76,18 @@ const toast = useToastStore();
 const rows = ref([]);
 const puskesmasList = ref([]);
 const posyanduList = ref([]);
+const roleOptions = [
+  { label: 'Kader Posyandu', value: 'kader' },
+  { label: 'Petugas Puskesmas', value: 'puskesmas' },
+  { label: 'Admin Sistem', value: 'admin' },
+  { label: 'Masyarakat', value: 'masyarakat' }
+];
+const puskesmasOptions = computed(() =>
+  puskesmasList.value.map((pk) => ({ label: pk.nama_puskesmas, value: pk.uuid }))
+);
+const posyanduOptions = computed(() =>
+  posyanduList.value.map((py) => ({ label: py.nama_posyandu, value: py.uuid }))
+);
 const loading = ref(false);
 const saving = ref(false);
 const modalOpen = ref(false);

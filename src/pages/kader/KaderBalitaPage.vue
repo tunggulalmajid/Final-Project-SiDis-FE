@@ -51,32 +51,21 @@
 
     <BaseModal :open="modalOpen" :title="editingUuid ? 'Perbarui Profil Balita' : 'Daftarkan Balita Baru'" @close="modalOpen = false">
       <form @submit.prevent="handleSave" class="space-y-4">
-        <div class="space-y-1.5">
-          <label class="block text-sm font-semibold text-midnight-harbor">Orang Tua / Wali *</label>
-          <select
-            v-model="form.orang_tua_uuid"
-            required
-            class="w-full bg-canvas-white border border-sea-fog rounded-input px-4 py-3 text-sm text-midnight-harbor"
-          >
-            <option value="" disabled>Pilih akun orang tua...</option>
-            <option v-for="p in parents" :key="p.uuid" :value="p.uuid">
-              {{ p.nama_lengkap }} ({{ p.email }})
-            </option>
-          </select>
-        </div>
+        <BaseSelect
+          v-model="form.orang_tua_uuid"
+          label="Orang Tua / Wali"
+          placeholder="Pilih akun orang tua..."
+          :options="parentOptions"
+          required
+        />
 
-        <div class="space-y-1.5">
-          <label class="block text-sm font-semibold text-midnight-harbor">Unit Posyandu *</label>
-          <select
-            v-model="form.posyandu_uuid"
-            required
-            class="w-full bg-canvas-white border border-sea-fog rounded-input px-4 py-3 text-sm text-midnight-harbor"
-          >
-            <option v-for="py in posyanduList" :key="py.uuid" :value="py.uuid">
-              {{ py.nama_posyandu }}
-            </option>
-          </select>
-        </div>
+        <BaseSelect
+          v-model="form.posyandu_uuid"
+          label="Unit Posyandu"
+          placeholder="Pilih Posyandu..."
+          :options="posyanduOptions"
+          required
+        />
 
         <BaseInput v-model="form.nama_balita" label="Nama Lengkap Balita" required />
         <BaseInput v-model="form.nik_balita" label="NIK Balita (Opsional)" placeholder="16 digit" />
@@ -117,6 +106,7 @@ import BaseInput from '@/components/common/BaseInput.vue';
 import BaseButton from '@/components/common/BaseButton.vue';
 import DataTable from '@/components/common/DataTable.vue';
 import BaseModal from '@/components/common/BaseModal.vue';
+import BaseSelect from '@/components/common/BaseSelect.vue';
 import SegmentedToggle from '@/components/common/SegmentedToggle.vue';
 import { masterService } from '@/services/masterService';
 import { useAuthStore } from '@/stores/authStore';
@@ -129,6 +119,12 @@ const toast = useToastStore();
 const rows = ref([]);
 const parents = ref([]);
 const posyanduList = ref([]);
+const parentOptions = computed(() =>
+  parents.value.map((p) => ({ label: `${p.nama_lengkap} (${p.email})`, value: p.uuid }))
+);
+const posyanduOptions = computed(() =>
+  posyanduList.value.map((py) => ({ label: py.nama_posyandu, value: py.uuid }))
+);
 const loading = ref(false);
 const saving = ref(false);
 const modalOpen = ref(false);

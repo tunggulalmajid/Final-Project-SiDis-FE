@@ -22,12 +22,8 @@
         <BaseInput v-model="form.no_hp" label="Nomor HP / WhatsApp" placeholder="081234567890" required />
 
         <div class="space-y-1.5">
-          <div class="flex items-center justify-between">
-            <label class="block text-sm font-semibold text-midnight-harbor">
-              Unit Posyandu Terdekat <span class="text-signal-blue">*</span>
-            </label>
+          <div v-if="posyanduError" class="flex justify-end">
             <button
-              v-if="posyanduError"
               type="button"
               @click="loadPosyandu"
               class="text-xs font-semibold text-signal-blue hover:underline cursor-pointer"
@@ -35,21 +31,15 @@
               Muat Ulang
             </button>
           </div>
-          <select
+          <BaseSelect
             v-model="form.posyandu_uuid"
+            label="Unit Posyandu Terdekat"
+            :placeholder="posyanduLoading ? 'Memuat daftar Posyandu...' : 'Pilih Posyandu...'"
+            :options="posyanduOptions"
+            :disabled="posyanduLoading"
+            :error="posyanduError"
             required
-            class="w-full bg-canvas-white border border-sea-fog rounded-input px-5 py-3 text-base text-midnight-harbor focus:outline-none focus:border-signal-blue"
-          >
-            <option value="" disabled>
-              {{ posyanduLoading ? 'Memuat daftar Posyandu...' : 'Pilih Posyandu...' }}
-            </option>
-            <option v-for="py in posyanduList" :key="py.uuid" :value="py.uuid">
-              {{ py.nama_posyandu }} — {{ py.desa_kelurahan }}
-            </option>
-          </select>
-          <p v-if="posyanduError" class="text-xs font-semibold text-midnight-harbor">
-            {{ posyanduError }}
-          </p>
+          />
         </div>
 
         <BaseInput
@@ -77,11 +67,12 @@
 </template>
 
 <script setup>
-import { ref, reactive, onMounted } from 'vue';
+import { ref, reactive, computed, onMounted } from 'vue';
 import { RouterLink, useRouter } from 'vue-router';
 import { HeartPulse, UserPlus } from 'lucide-vue-next';
 import BaseInput from '@/components/common/BaseInput.vue';
 import BaseButton from '@/components/common/BaseButton.vue';
+import BaseSelect from '@/components/common/BaseSelect.vue';
 import ThemeToggle from '@/components/common/ThemeToggle.vue';
 import { masterService } from '@/services/masterService';
 import { useAuthStore } from '@/stores/authStore';
@@ -91,6 +82,12 @@ const auth = useAuthStore();
 const toast = useToastStore();
 const router = useRouter();
 const posyanduList = ref([]);
+const posyanduOptions = computed(() =>
+  posyanduList.value.map((py) => ({
+    label: `${py.nama_posyandu} — ${py.desa_kelurahan}`,
+    value: py.uuid
+  }))
+);
 const posyanduLoading = ref(false);
 const posyanduError = ref('');
 

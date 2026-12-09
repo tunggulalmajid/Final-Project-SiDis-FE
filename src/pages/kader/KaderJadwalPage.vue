@@ -41,18 +41,13 @@
 
     <BaseModal :open="modalOpen" title="Buat Jadwal Kegiatan Posyandu" @close="modalOpen = false">
       <form @submit.prevent="handleCreate" class="space-y-4">
-        <div class="space-y-1.5">
-          <label class="block text-sm font-semibold text-midnight-harbor">Unit Posyandu *</label>
-          <select
-            v-model="form.posyandu_uuid"
-            required
-            class="w-full bg-canvas-white border border-sea-fog rounded-input px-4 py-3 text-sm text-midnight-harbor"
-          >
-            <option v-for="py in posyanduList" :key="py.uuid" :value="py.uuid">
-              {{ py.nama_posyandu }}
-            </option>
-          </select>
-        </div>
+        <BaseSelect
+          v-model="form.posyandu_uuid"
+          label="Unit Posyandu"
+          placeholder="Pilih Posyandu..."
+          :options="posyanduOptions"
+          required
+        />
 
         <BaseInput v-model="form.judul_kegiatan" label="Judul Kegiatan" placeholder="Penimbangan Rutin & Vitamin A" required />
         <BaseInput v-model="form.tanggal_kegiatan" type="date" label="Tanggal Kegiatan" required />
@@ -74,11 +69,12 @@
 </template>
 
 <script setup>
-import { ref, reactive, onMounted } from 'vue';
+import { ref, reactive, computed, onMounted } from 'vue';
 import { Plus } from 'lucide-vue-next';
 import DashboardLayout from '@/components/layouts/DashboardLayout.vue';
 import BaseButton from '@/components/common/BaseButton.vue';
 import BaseInput from '@/components/common/BaseInput.vue';
+import BaseSelect from '@/components/common/BaseSelect.vue';
 import DataTable from '@/components/common/DataTable.vue';
 import StatusBadge from '@/components/common/StatusBadge.vue';
 import BaseModal from '@/components/common/BaseModal.vue';
@@ -93,6 +89,9 @@ const toast = useToastStore();
 
 const schedules = ref([]);
 const posyanduList = ref([]);
+const posyanduOptions = computed(() =>
+  posyanduList.value.map((py) => ({ label: py.nama_posyandu, value: py.uuid }))
+);
 const loading = ref(false);
 const saving = ref(false);
 const modalOpen = ref(false);

@@ -10,21 +10,13 @@
           </p>
 
           <form @submit.prevent="handleSubmit" class="space-y-4">
-            <div class="space-y-1.5">
-              <label class="block text-sm font-semibold text-midnight-harbor">
-                Pilih Balita <span class="text-signal-blue">*</span>
-              </label>
-              <select
-                v-model="form.balita_uuid"
-                required
-                class="w-full bg-canvas-white border border-sea-fog rounded-input px-4 py-3 text-sm text-midnight-harbor focus:outline-none focus:border-signal-blue"
-              >
-                <option value="" disabled>Pilih balita...</option>
-                <option v-for="b in balitaList" :key="b.uuid" :value="b.uuid">
-                  {{ b.nama_balita }}
-                </option>
-              </select>
-            </div>
+            <BaseSelect
+              v-model="form.balita_uuid"
+              label="Pilih Balita"
+              placeholder="Pilih balita..."
+              :options="balitaOptions"
+              required
+            />
 
             <div class="space-y-1.5">
               <label class="block text-sm font-semibold text-midnight-harbor">
@@ -115,11 +107,12 @@
 </template>
 
 <script setup>
-import { ref, reactive, onMounted } from 'vue';
+import { ref, reactive, computed, onMounted } from 'vue';
 import { Send } from 'lucide-vue-next';
 import DashboardLayout from '@/components/layouts/DashboardLayout.vue';
 import BaseCard from '@/components/common/BaseCard.vue';
 import BaseButton from '@/components/common/BaseButton.vue';
+import BaseSelect from '@/components/common/BaseSelect.vue';
 import StatusBadge from '@/components/common/StatusBadge.vue';
 import EmptyState from '@/components/common/EmptyState.vue';
 import BaseModal from '@/components/common/BaseModal.vue';
@@ -130,6 +123,9 @@ import { formatDateTime } from '@/utils/formatters';
 
 const toast = useToastStore();
 const balitaList = ref([]);
+const balitaOptions = computed(() =>
+  balitaList.value.map((b) => ({ label: b.nama_balita, value: b.uuid }))
+);
 const consultations = ref([]);
 const submitting = ref(false);
 const detailModal = ref(false);

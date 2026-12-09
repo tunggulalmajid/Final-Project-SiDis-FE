@@ -9,32 +9,19 @@
           </p>
 
           <form @submit.prevent="handleSubmit" class="space-y-4">
-            <div class="space-y-1.5">
-              <label class="block text-sm font-semibold text-midnight-harbor">Pilih Balita *</label>
-              <select
-                v-model="form.balita_uuid"
-                required
-                class="w-full bg-canvas-white border border-sea-fog rounded-input px-4 py-3 text-sm text-midnight-harbor"
-              >
-                <option value="" disabled>Pilih balita...</option>
-                <option v-for="b in balitaList" :key="b.uuid" :value="b.uuid">
-                  {{ b.nama_balita }} ({{ calcAgeMonthsLabel(b.tanggal_lahir) }})
-                </option>
-              </select>
-            </div>
+            <BaseSelect
+              v-model="form.balita_uuid"
+              label="Pilih Balita"
+              placeholder="Pilih balita..."
+              :options="balitaOptions"
+              required
+            />
 
-            <div class="space-y-1.5">
-              <label class="block text-sm font-semibold text-midnight-harbor">Jadwal Posyandu (Opsional)</label>
-              <select
-                v-model="form.jadwal_uuid"
-                class="w-full bg-canvas-white border border-sea-fog rounded-input px-4 py-3 text-sm text-midnight-harbor"
-              >
-                <option value="">Penimbangan Langsung / Non-Jadwal</option>
-                <option v-for="s in schedules" :key="s.uuid" :value="s.uuid">
-                  {{ s.judul_kegiatan }} ({{ formatDate(s.tanggal_kegiatan) }})
-                </option>
-              </select>
-            </div>
+            <BaseSelect
+              v-model="form.jadwal_uuid"
+              label="Jadwal Posyandu (Opsional)"
+              :options="scheduleOptions"
+            />
 
             <BaseInput v-model="form.tanggal_ukur" type="date" label="Tanggal Pengukuran" required />
 
@@ -131,6 +118,7 @@ import DashboardLayout from '@/components/layouts/DashboardLayout.vue';
 import BaseCard from '@/components/common/BaseCard.vue';
 import BaseInput from '@/components/common/BaseInput.vue';
 import BaseButton from '@/components/common/BaseButton.vue';
+import BaseSelect from '@/components/common/BaseSelect.vue';
 import SegmentedToggle from '@/components/common/SegmentedToggle.vue';
 import StatusBadge from '@/components/common/StatusBadge.vue';
 import { masterService } from '@/services/masterService';
@@ -142,6 +130,19 @@ import { formatDate, calcAgeMonthsLabel } from '@/utils/formatters';
 const toast = useToastStore();
 const balitaList = ref([]);
 const schedules = ref([]);
+const balitaOptions = computed(() =>
+  balitaList.value.map((b) => ({
+    label: `${b.nama_balita} (${calcAgeMonthsLabel(b.tanggal_lahir)})`,
+    value: b.uuid
+  }))
+);
+const scheduleOptions = computed(() => [
+  { label: 'Penimbangan Langsung / Non-Jadwal', value: '' },
+  ...schedules.value.map((s) => ({
+    label: `${s.judul_kegiatan} (${formatDate(s.tanggal_kegiatan)})`,
+    value: s.uuid
+  }))
+]);
 const saving = ref(false);
 const referring = ref(false);
 const savedResult = ref(null);

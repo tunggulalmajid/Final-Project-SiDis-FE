@@ -10,19 +10,13 @@
           </p>
 
           <form @submit.prevent="handleSubmit" class="space-y-4">
-            <div v-if="balitaList.length > 0" class="space-y-1.5">
-              <label class="block text-sm font-semibold text-midnight-harbor">Tautkan Profil Anak (Opsional)</label>
-              <select
-                v-model="form.balita_uuid"
-                @change="onSelectBalita"
-                class="w-full bg-canvas-white border border-sea-fog rounded-input px-4 py-3 text-sm text-midnight-harbor focus:outline-none focus:border-signal-blue"
-              >
-                <option value="">Simulasi Umum</option>
-                <option v-for="b in balitaList" :key="b.uuid" :value="b.uuid">
-                  {{ b.nama_balita }}
-                </option>
-              </select>
-            </div>
+            <BaseSelect
+              v-if="balitaList.length > 0"
+              v-model="form.balita_uuid"
+              label="Tautkan Profil Anak (Opsional)"
+              :options="balitaOptions"
+              @change="onSelectBalita"
+            />
 
             <div>
               <label class="block text-sm font-semibold text-midnight-harbor mb-2">Jenis Kelamin</label>
@@ -104,12 +98,13 @@
 </template>
 
 <script setup>
-import { ref, reactive, onMounted } from 'vue';
+import { ref, reactive, computed, onMounted } from 'vue';
 import { Calculator } from 'lucide-vue-next';
 import DashboardLayout from '@/components/layouts/DashboardLayout.vue';
 import BaseCard from '@/components/common/BaseCard.vue';
 import BaseInput from '@/components/common/BaseInput.vue';
 import BaseButton from '@/components/common/BaseButton.vue';
+import BaseSelect from '@/components/common/BaseSelect.vue';
 import SegmentedToggle from '@/components/common/SegmentedToggle.vue';
 import StatusBadge from '@/components/common/StatusBadge.vue';
 import DataTable from '@/components/common/DataTable.vue';
@@ -120,6 +115,10 @@ import { formatDate } from '@/utils/formatters';
 
 const toast = useToastStore();
 const balitaList = ref([]);
+const balitaOptions = computed(() => [
+  { label: 'Simulasi Umum', value: '' },
+  ...balitaList.value.map((b) => ({ label: b.nama_balita, value: b.uuid }))
+]);
 const simulations = ref([]);
 const result = ref(null);
 const loading = ref(false);

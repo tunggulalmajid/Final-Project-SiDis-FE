@@ -4,18 +4,11 @@
       <!-- Filter Bar -->
       <BaseCard bordered>
         <div class="grid grid-cols-1 md:grid-cols-4 gap-4 items-end">
-          <div class="space-y-1.5">
-            <label class="block text-sm font-semibold text-midnight-harbor">Unit Posyandu</label>
-            <select
-              v-model="filters.posyandu_uuid"
-              class="w-full bg-canvas-white border border-sea-fog rounded-input px-4 py-3 text-sm text-midnight-harbor"
-            >
-              <option value="">Semua Posyandu</option>
-              <option v-for="py in posyanduList" :key="py.uuid" :value="py.uuid">
-                {{ py.nama_posyandu }}
-              </option>
-            </select>
-          </div>
+          <BaseSelect
+            v-model="filters.posyandu_uuid"
+            label="Unit Posyandu"
+            :options="posyanduOptions"
+          />
           <BaseInput v-model="filters.start_date" type="date" label="Dari Tanggal" />
           <BaseInput v-model="filters.end_date" type="date" label="Sampai Tanggal" />
           <BaseButton @click="fetchSummary" :loading="loading">Terapkan Filter</BaseButton>
@@ -60,17 +53,22 @@
 </template>
 
 <script setup>
-import { ref, reactive, onMounted } from 'vue';
+import { ref, reactive, computed, onMounted } from 'vue';
 import DashboardLayout from '@/components/layouts/DashboardLayout.vue';
 import BaseCard from '@/components/common/BaseCard.vue';
 import BaseInput from '@/components/common/BaseInput.vue';
 import BaseButton from '@/components/common/BaseButton.vue';
+import BaseSelect from '@/components/common/BaseSelect.vue';
 import DataTable from '@/components/common/DataTable.vue';
 import { masterService } from '@/services/masterService';
 import { consultationService } from '@/services/consultationService';
 
 const report = ref(null);
 const posyanduList = ref([]);
+const posyanduOptions = computed(() => [
+  { label: 'Semua Posyandu', value: '' },
+  ...posyanduList.value.map((py) => ({ label: py.nama_posyandu, value: py.uuid }))
+]);
 const loading = ref(false);
 
 const filters = reactive({
