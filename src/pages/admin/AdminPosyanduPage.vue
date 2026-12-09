@@ -23,21 +23,24 @@
 
     <BaseModal :open="modalOpen" :title="editingUuid ? 'Edit Posyandu' : 'Tambah Posyandu'" @close="modalOpen = false">
       <form @submit.prevent="handleSave" class="space-y-4">
-        <div class="space-y-1.5">
-          <label class="block text-sm font-semibold text-midnight-harbor">Puskesmas Pembina *</label>
-          <select
-            v-model="form.puskesmas_uuid"
-            required
-            class="w-full bg-canvas-white border border-sea-fog rounded-input px-4 py-3 text-sm text-midnight-harbor"
-          >
-            <option v-for="pk in puskesmasList" :key="pk.uuid" :value="pk.uuid">
-              {{ pk.nama_puskesmas }}
-            </option>
-          </select>
-        </div>
+        <BaseSelect
+          v-model="form.puskesmas_uuid"
+          label="Puskesmas Pembina"
+          placeholder="Pilih Puskesmas..."
+          :options="puskesmasOptions"
+          required
+          @change="onPuskesmasChange"
+        />
         <BaseInput v-model="form.nama_posyandu" label="Nama Posyandu" required />
-        <div class="grid grid-cols-2 gap-3">
-          <BaseInput v-model="form.desa_kelurahan" label="Desa / Kelurahan" required />
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <BaseSelect
+            v-model="form.desa_kelurahan"
+            label="Desa / Kelurahan"
+            :placeholder="loadingDesa ? 'Memuat desa...' : 'Pilih Desa / Kelurahan...'"
+            :options="desaOptions"
+            :disabled="loadingDesa"
+            required
+          />
           <BaseInput v-model="form.rw" label="RW" placeholder="04" />
         </div>
         <BaseInput v-model="form.alamat" label="Alamat" required />
@@ -51,11 +54,12 @@
 </template>
 
 <script setup>
-import { ref, reactive, onMounted } from 'vue';
+import { ref, reactive, computed, onMounted } from 'vue';
 import { Plus } from 'lucide-vue-next';
 import DashboardLayout from '@/components/layouts/DashboardLayout.vue';
 import BaseButton from '@/components/common/BaseButton.vue';
 import BaseInput from '@/components/common/BaseInput.vue';
+import BaseSelect from '@/components/common/BaseSelect.vue';
 import DataTable from '@/components/common/DataTable.vue';
 import StatusBadge from '@/components/common/StatusBadge.vue';
 import BaseModal from '@/components/common/BaseModal.vue';
@@ -65,7 +69,21 @@ import { useToastStore } from '@/stores/toastStore';
 const toast = useToastStore();
 const rows = ref([]);
 const puskesmasList = ref([]);
+const desaList = ref([]);
+const puskesmasOptions = computed(() =>
+  puskesmasList.value.map((pk) => ({
+    label: `${pk.nama_puskesmas} (Kec. ${pk.kecamatan})`,
+    value: pk.uuid
+  }))
+);
+const desaOptions = computed(() =>
+  desaList.value.map((d) => ({
+    label: `${d.tipe} ${d.nama_desa_kelurahan}`,
+    value: d.nama_desa_kelurahan
+  }))
+);
 const loading = ref(false);
+const loadingDesa = ref(false);
 const saving = ref(false);
 const modalOpen = ref(false);
 const editingUuid = ref(null);
@@ -101,7 +119,29 @@ async function fetchAll() {
   }
 }
 
-function openCreate() {
+async function loadDesaForSelectedPuskesmas(keepCurrentDesa = false) {
+  const selectedPk = puskesmasList.value.find((pk) => pk.uuid === form.puskesmas_uuid);
+  if (!selectedPk) {
+    desaList.value = [];
+    return;
+  }
+  loadingDesa.value = true;
+  try {
+    const res = await masterService.listDesa({ kecamatan: selectedPk.kecamatan });
+    desaList.value = res.data || [];
+    if (!keepCurrentDesa || !desaList.value.some((d) => d.nama_desa_kelurahan === form.desa_kelurahan)) {
+      form.desa_kelurahan = '';
+    }
+  } finally {
+    loadingDesa.value = false;
+  }
+}
+
+async function onPuskesmasChange() {
+  await loadDesaForSelectedPuskesmas(false);
+}
+
+async function openCreate() {
   editingUuid.value = null;
   Object.assign(form, {
     puskesmas_uuid: puskesmasList.value[0]?.uuid || '',
@@ -111,9 +151,10 @@ function openCreate() {
     alamat: ''
   });
   modalOpen.value = true;
+  await loadDesaForSelectedPuskesmas(false);
 }
 
-function openEdit(row) {
+async function openEdit(row) {
   editingUuid.value = row.uuid;
   Object.assign(form, {
     puskesmas_uuid: row.puskesmas_uuid,
@@ -123,6 +164,7 @@ function openEdit(row) {
     alamat: row.alamat
   });
   modalOpen.value = true;
+  await loadDesaForSelectedPuskesmas(true);
 }
 
 async function handleSave() {

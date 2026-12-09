@@ -22,7 +22,13 @@
       <form @submit.prevent="handleSave" class="space-y-4">
         <BaseInput v-model="form.kode_puskesmas" label="Kode Puskesmas" placeholder="PKM-JBR-02" required />
         <BaseInput v-model="form.nama_puskesmas" label="Nama Puskesmas" required />
-        <BaseInput v-model="form.kecamatan" label="Kecamatan" required />
+        <BaseSelect
+          v-model="form.kecamatan"
+          label="Kecamatan (Kabupaten Jember)"
+          placeholder="Pilih Kecamatan..."
+          :options="kecamatanOptions"
+          required
+        />
         <BaseInput v-model="form.alamat" label="Alamat" required />
         <BaseInput v-model="form.no_telepon" label="No. Telepon" />
         <div class="flex justify-end gap-2 pt-2">
@@ -35,11 +41,12 @@
 </template>
 
 <script setup>
-import { ref, reactive, onMounted } from 'vue';
+import { ref, reactive, computed, onMounted } from 'vue';
 import { Plus } from 'lucide-vue-next';
 import DashboardLayout from '@/components/layouts/DashboardLayout.vue';
 import BaseButton from '@/components/common/BaseButton.vue';
 import BaseInput from '@/components/common/BaseInput.vue';
+import BaseSelect from '@/components/common/BaseSelect.vue';
 import DataTable from '@/components/common/DataTable.vue';
 import BaseModal from '@/components/common/BaseModal.vue';
 import { masterService } from '@/services/masterService';
@@ -47,6 +54,10 @@ import { useToastStore } from '@/stores/toastStore';
 
 const toast = useToastStore();
 const rows = ref([]);
+const kecamatanList = ref([]);
+const kecamatanOptions = computed(() =>
+  kecamatanList.value.map((k) => ({ label: k.nama_kecamatan, value: k.nama_kecamatan }))
+);
 const loading = ref(false);
 const saving = ref(false);
 const modalOpen = ref(false);
@@ -71,8 +82,12 @@ const columns = [
 async function fetchAll() {
   loading.value = true;
   try {
-    const res = await masterService.listPuskesmas();
-    rows.value = res.data || [];
+    const [pkRes, kecRes] = await Promise.all([
+      masterService.listPuskesmas(),
+      masterService.listKecamatan()
+    ]);
+    rows.value = pkRes.data || [];
+    kecamatanList.value = kecRes.data || [];
   } finally {
     loading.value = false;
   }

@@ -1,6 +1,14 @@
 import apiClient from './apiClient';
 
 export const masterService = {
+  // Wilayah Kabupaten Jember
+  listKecamatan() {
+    return apiClient.get('/api/v1/master/regions/kecamatan');
+  },
+  listDesa(params = {}) {
+    return apiClient.get('/api/v1/master/regions/desa', { params });
+  },
+
   // Puskesmas
   listPuskesmas() {
     return apiClient.get('/api/v1/master/puskesmas');
