@@ -12,7 +12,7 @@
     >
       <slot name="prefix" />
       <input
-        :type="type"
+        :type="resolvedType"
         :value="modelValue"
         :placeholder="placeholder"
         :required="required"
@@ -23,6 +23,16 @@
         @input="$emit('update:modelValue', type === 'number' ? ($event.target.value === '' ? '' : Number($event.target.value)) : $event.target.value)"
         class="w-full bg-transparent text-base text-midnight-harbor placeholder:text-pale-steel focus:outline-none disabled:opacity-60"
       />
+      <button
+        v-if="type === 'password'"
+        type="button"
+        @click="showPassword = !showPassword"
+        :aria-label="showPassword ? 'Sembunyikan kata sandi' : 'Lihat kata sandi'"
+        class="shrink-0 p-1 text-slate-channel hover:text-midnight-harbor transition-colors cursor-pointer"
+      >
+        <EyeOff v-if="showPassword" class="w-4 h-4" />
+        <Eye v-else class="w-4 h-4" />
+      </button>
       <span
         v-if="unit"
         class="shrink-0 bg-ice-tint text-slate-channel text-xs font-semibold px-2.5 py-1 rounded-badge"
@@ -36,7 +46,10 @@
 </template>
 
 <script setup>
-defineProps({
+import { ref, computed } from 'vue';
+import { Eye, EyeOff } from 'lucide-vue-next';
+
+const props = defineProps({
   modelValue: { type: [String, Number], default: '' },
   label: { type: String, default: '' },
   type: { type: String, default: 'text' },
@@ -52,4 +65,10 @@ defineProps({
 });
 
 defineEmits(['update:modelValue']);
+
+const showPassword = ref(false);
+const resolvedType = computed(() => {
+  if (props.type === 'password' && showPassword.value) return 'text';
+  return props.type;
+});
 </script>

@@ -30,7 +30,11 @@ apiClient.interceptors.response.use(
       (p) => window.location.pathname === p || window.location.pathname.startsWith('/artikel/')
     );
 
-    if (status === 401 && hadToken && !error.config?.url?.includes('/auth/login')) {
+    const isAuthAttempt =
+      error.config?.url?.includes('/auth/login') ||
+      error.config?.url?.includes('/auth/me/password');
+
+    if (status === 401 && hadToken && !isAuthAttempt) {
       localStorage.removeItem('posyandu_token');
       localStorage.removeItem('posyandu_user');
       if (!isOnPublicPage) {

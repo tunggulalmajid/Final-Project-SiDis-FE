@@ -37,6 +37,9 @@ const routes = [
   { path: '/admin/artikel', name: 'admin-artikel', component: () => import('@/pages/shared/ArticleManagementPage.vue'), meta: { requiresAuth: true, roles: ['admin'] } },
   { path: '/admin/laporan', name: 'admin-laporan', component: () => import('@/pages/shared/RegionalReportPage.vue'), meta: { requiresAuth: true, roles: ['admin'] } },
 
+  // Shared Profile (All Roles)
+  { path: '/profile', name: 'profile', component: () => import('@/pages/shared/ProfilePage.vue'), meta: { requiresAuth: true, roles: ['admin', 'puskesmas', 'kader', 'masyarakat'] } },
+
   { path: '/:pathMatch(.*)*', redirect: '/' }
 ];
 

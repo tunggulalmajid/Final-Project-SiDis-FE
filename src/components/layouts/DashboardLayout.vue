@@ -55,15 +55,23 @@
       </nav>
 
       <div class="p-4 border-t border-sea-fog">
-        <div class="flex items-center gap-3 px-3 py-2 mb-2 rounded-2xl bg-ice-tint/70">
+        <RouterLink
+          to="/profile"
+          @click="mobileOpen = false"
+          :class="[
+            'flex items-center gap-3 px-3 py-2 mb-2 rounded-2xl transition-colors',
+            route.path === '/profile' ? 'bg-ice-tint' : 'bg-ice-tint/70 hover:bg-ice-tint'
+          ]"
+        >
           <div class="w-9 h-9 rounded-full bg-ice-tint border border-sea-fog flex items-center justify-center text-xs font-bold text-midnight-harbor shrink-0">
             {{ getInitials(auth.user?.nama_lengkap) }}
           </div>
-          <div class="min-w-0">
+          <div class="min-w-0 flex-1">
             <p class="text-sm font-bold text-midnight-harbor truncate">{{ auth.user?.nama_lengkap }}</p>
             <p class="text-xs text-slate-channel truncate">{{ formatRoleLabel(auth.role) }}</p>
           </div>
-        </div>
+          <UserCog class="w-4 h-4 text-signal-blue shrink-0" />
+        </RouterLink>
         <button
           type="button"
           @click="handleLogout"
@@ -185,7 +193,8 @@ import {
   LogOut,
   Menu,
   X,
-  ShieldCheck
+  ShieldCheck,
+  UserCog
 } from 'lucide-vue-next';
 import { useAuthStore } from '@/stores/authStore';
 import { useNotificationStore } from '@/stores/notificationStore';

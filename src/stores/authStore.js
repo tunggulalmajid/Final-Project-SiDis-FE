@@ -61,6 +61,27 @@ export const useAuthStore = defineStore('auth', () => {
     }
   }
 
+  async function updateProfile(payload) {
+    loading.value = true;
+    try {
+      const res = await authService.updateProfile(payload);
+      user.value = { ...user.value, ...res.data };
+      localStorage.setItem('posyandu_user', JSON.stringify(user.value));
+      return res.data;
+    } finally {
+      loading.value = false;
+    }
+  }
+
+  async function updatePassword(payload) {
+    loading.value = true;
+    try {
+      return await authService.updatePassword(payload);
+    } finally {
+      loading.value = false;
+    }
+  }
+
   function clearSession() {
     token.value = null;
     user.value = null;
@@ -88,6 +109,8 @@ export const useAuthStore = defineStore('auth', () => {
     login,
     register,
     fetchMe,
+    updateProfile,
+    updatePassword,
     logout,
     clearSession
   };
