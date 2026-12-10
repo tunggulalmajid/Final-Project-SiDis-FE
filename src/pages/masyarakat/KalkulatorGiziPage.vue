@@ -22,6 +22,7 @@
               <label class="block text-sm font-semibold text-midnight-harbor mb-2">Jenis Kelamin</label>
               <SegmentedToggle
                 v-model="form.jenis_kelamin"
+                :disabled="Boolean(form.balita_uuid)"
                 :options="[
                   { label: 'Laki-laki', value: 'L' },
                   { label: 'Perempuan', value: 'P' }
@@ -29,7 +30,14 @@
               />
             </div>
 
-            <BaseInput v-model="form.tanggal_lahir" type="date" label="Tanggal Lahir" required />
+            <BaseInput
+              v-model="form.tanggal_lahir"
+              type="date"
+              label="Tanggal Lahir"
+              :disabled="Boolean(form.balita_uuid)"
+              :hint="form.balita_uuid ? 'Mengikuti tanggal lahir anak terpilih.' : ''"
+              required
+            />
             <BaseInput v-model="form.berat_badan_kg" type="number" step="0.1" label="Berat Badan" unit="kg" required />
             <BaseInput v-model="form.tinggi_badan_cm" type="number" step="0.1" label="Tinggi Badan" unit="cm" required />
 
@@ -79,9 +87,19 @@
           <DataTable
             :columns="simColumns"
             :rows="simulations"
+            server-side
+            :current-page="currentPage"
+            :total-items="totalItems"
+            :page-size="pageSize"
+            @page-change="fetchSimulations"
             empty-title="Belum ada riwayat simulasi"
             empty-description="Hasil pengecekan mandiri Anda akan tersimpan di sini."
           >
+            <template #cell-nama_balita="{ row }">
+              <span class="font-semibold text-midnight-harbor">
+                {{ row.nama_balita || 'Simulasi Umum' }}
+              </span>
+            </template>
             <template #cell-tanggal_simulasi="{ row }">{{ formatDate(row.tanggal_simulasi) }}</template>
             <template #cell-usia_bulan="{ row }">{{ row.usia_bulan }} bln</template>
             <template #cell-hasil_status_tb_u="{ row }">
@@ -122,6 +140,9 @@ const balitaOptions = computed(() => [
 const simulations = ref([]);
 const result = ref(null);
 const loading = ref(false);
+const currentPage = ref(1);
+const pageSize = 10;
+const totalItems = ref(0);
 
 const form = reactive({
   balita_uuid: '',
@@ -132,6 +153,7 @@ const form = reactive({
 });
 
 const simColumns = [
+  { key: 'nama_balita', label: 'Nama / Jenis' },
   { key: 'tanggal_simulasi', label: 'Tanggal' },
   { key: 'usia_bulan', label: 'Usia' },
   { key: 'berat_badan_kg', label: 'BB (kg)' },
@@ -148,10 +170,12 @@ function onSelectBalita() {
   }
 }
 
-async function fetchSimulations() {
+async function fetchSimulations(page = currentPage.value) {
+  currentPage.value = page;
   try {
-    const res = await measurementService.listSimulations();
+    const res = await measurementService.listSimulations({ page, limit: pageSize });
     simulations.value = res.data || [];
+    totalItems.value = res.meta?.total ?? simulations.value.length;
   } catch {
     simulations.value = [];
   }
