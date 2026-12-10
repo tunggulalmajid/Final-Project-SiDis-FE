@@ -38,35 +38,46 @@
           <EmptyState title="Artikel tidak ditemukan" description="Coba ubah kata kunci pencarian atau pilih kategori lain." />
         </BaseCard>
       </div>
-      <div v-else class="grid grid-cols-1 md:grid-cols-3 gap-6">
-        <RouterLink
-          v-for="art in articles"
-          :key="art.uuid"
-          :to="`${basePath}/${art.slug || art.uuid}`"
-          class="group bg-canvas-white rounded-card border border-sea-fog shadow-xl overflow-hidden flex flex-col transition-transform hover:-translate-y-0.5"
-        >
-          <div class="h-44 bg-ice-tint flex items-center justify-center overflow-hidden">
-            <img
-              v-if="art.thumbnail_url"
-              :src="resolveMediaUrl(art.thumbnail_url)"
-              :alt="art.judul"
-              class="w-full h-full object-cover"
-            />
-            <BookOpen v-else class="w-10 h-10 text-signal-blue" />
-          </div>
-          <div class="p-5 flex-1 flex flex-col">
-            <span class="self-start bg-ice-tint text-signal-blue text-xs font-semibold px-2.5 py-1 rounded-badge">
-              {{ formatKategoriArtikel(art.kategori) }}
-            </span>
-            <h3 class="text-lg font-bold text-midnight-harbor mt-3 group-hover:text-signal-blue transition-colors">
-              {{ art.judul }}
-            </h3>
-            <p class="text-sm text-slate-channel mt-2 line-clamp-2 flex-1">{{ art.ringkasan }}</p>
-            <p class="text-xs text-pale-steel mt-4 pt-3 border-t border-sea-fog">
-              {{ art.nama_penulis || 'Tim Kesehatan' }} · {{ formatDate(art.published_at || art.created_at) }}
-            </p>
-          </div>
-        </RouterLink>
+      <div v-else class="space-y-8">
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+          <RouterLink
+            v-for="art in articles"
+            :key="art.uuid"
+            :to="`${basePath}/${art.slug || art.uuid}`"
+            class="group bg-canvas-white rounded-card border border-sea-fog shadow-xl overflow-hidden flex flex-col transition-transform hover:-translate-y-0.5"
+          >
+            <div class="h-44 bg-ice-tint flex items-center justify-center overflow-hidden">
+              <img
+                v-if="art.thumbnail_url"
+                :src="resolveMediaUrl(art.thumbnail_url)"
+                :alt="art.judul"
+                class="w-full h-full object-cover"
+              />
+              <BookOpen v-else class="w-10 h-10 text-signal-blue" />
+            </div>
+            <div class="p-5 flex-1 flex flex-col">
+              <span class="self-start bg-ice-tint text-signal-blue text-xs font-semibold px-2.5 py-1 rounded-badge">
+                {{ formatKategoriArtikel(art.kategori) }}
+              </span>
+              <h3 class="text-lg font-bold text-midnight-harbor mt-3 group-hover:text-signal-blue transition-colors">
+                {{ art.judul }}
+              </h3>
+              <p class="text-sm text-slate-channel mt-2 line-clamp-2 flex-1">{{ art.ringkasan }}</p>
+              <p class="text-xs text-pale-steel mt-4 pt-3 border-t border-sea-fog">
+                {{ art.nama_penulis || 'Tim Kesehatan' }} · {{ formatDate(art.published_at || art.created_at) }}
+              </p>
+            </div>
+          </RouterLink>
+        </div>
+
+        <div v-if="totalArticles > pageSize" class="rounded-card border border-sea-fog shadow-xl overflow-hidden">
+          <BasePagination
+            :current-page="currentPage"
+            :total-items="totalArticles"
+            :page-size="pageSize"
+            @update:current-page="onPageChange"
+          />
+        </div>
       </div>
     </div>
   </component>
@@ -81,6 +92,7 @@ import DashboardLayout from '@/components/layouts/DashboardLayout.vue';
 import BaseInput from '@/components/common/BaseInput.vue';
 import BaseCard from '@/components/common/BaseCard.vue';
 import EmptyState from '@/components/common/EmptyState.vue';
+import BasePagination from '@/components/common/BasePagination.vue';
 import { contentService } from '@/services/contentService';
 import { formatDate, formatKategoriArtikel, resolveMediaUrl } from '@/utils/formatters';
 
@@ -93,6 +105,9 @@ const articles = ref([]);
 const loading = ref(false);
 const kategori = ref('');
 const search = ref('');
+const currentPage = ref(1);
+const pageSize = 9;
+const totalArticles = ref(0);
 
 const categories = [
   { label: 'Semua', value: '' },
@@ -103,22 +118,28 @@ const categories = [
   { label: 'Kesehatan Ibu', value: 'kesehatan_ibu' }
 ];
 
-async function fetchArticles() {
+async function fetchArticles(page = currentPage.value) {
   loading.value = true;
+  currentPage.value = page;
   try {
-    const params = {};
+    const params = { page, limit: pageSize };
     if (kategori.value) params.kategori = kategori.value;
     if (search.value.trim()) params.q = search.value.trim();
     const res = await contentService.listArticles(params);
     articles.value = res.data || [];
+    totalArticles.value = res.meta?.total ?? articles.value.length;
   } finally {
     loading.value = false;
   }
 }
 
+function onPageChange(page) {
+  fetchArticles(page);
+}
+
 function selectCategory(val) {
   kategori.value = val;
-  fetchArticles();
+  fetchArticles(1);
 }
 
 watch(search, (val) => {

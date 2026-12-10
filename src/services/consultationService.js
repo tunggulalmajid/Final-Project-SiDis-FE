@@ -1,8 +1,8 @@
 import apiClient from './apiClient';
 
 export const consultationService = {
-  listConsultations() {
-    return apiClient.get('/api/v1/consultations');
+  listConsultations(params = {}) {
+    return apiClient.get('/api/v1/consultations', { params });
   },
   getConsultation(uuid) {
     return apiClient.get(`/api/v1/consultations/${uuid}`);

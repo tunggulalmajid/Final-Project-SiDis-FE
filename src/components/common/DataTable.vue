@@ -21,7 +21,7 @@
         </thead>
         <tbody>
           <tr
-            v-for="(row, idx) in rows"
+            v-for="(row, idx) in paginatedRows"
             :key="row.uuid || row.id || idx"
             class="border-b border-sea-fog last:border-b-0 hover:bg-ice-tint/60 transition-colors"
           >
@@ -38,17 +38,64 @@
         </tbody>
       </table>
     </div>
+    <BasePagination
+      v-if="paginate && resolvedTotalItems > pageSize"
+      :current-page="resolvedCurrentPage"
+      :total-items="resolvedTotalItems"
+      :page-size="pageSize"
+      @update:current-page="handlePageChange"
+    />
   </div>
 </template>
 
 <script setup>
+import { ref, computed, watch } from 'vue';
 import EmptyState from './EmptyState.vue';
+import BasePagination from './BasePagination.vue';
 
-defineProps({
+const props = defineProps({
   columns: { type: Array, required: true }, // [{ key, label }]
   rows: { type: Array, default: () => [] },
   loading: { type: Boolean, default: false },
+  paginate: { type: Boolean, default: true },
+  serverSide: { type: Boolean, default: false },
+  currentPage: { type: Number, default: 1 },
+  totalItems: { type: Number, default: 0 },
+  pageSize: { type: Number, default: 10 },
   emptyTitle: { type: String, default: 'Belum ada data' },
   emptyDescription: { type: String, default: 'Data yang Anda cari belum tersedia saat ini.' }
+});
+
+const emit = defineEmits(['page-change']);
+
+const localPage = ref(1);
+
+watch(
+  () => props.rows.length,
+  () => {
+    if (!props.serverSide) {
+      const maxPage = Math.max(1, Math.ceil(props.rows.length / props.pageSize));
+      if (localPage.value > maxPage) {
+        localPage.value = 1;
+      }
+    }
+  }
+);
+
+const resolvedCurrentPage = computed(() => (props.serverSide ? props.currentPage : localPage.value));
+const resolvedTotalItems = computed(() => (props.serverSide ? props.totalItems : props.rows.length));
+
+function handlePageChange(page) {
+  if (props.serverSide) {
+    emit('page-change', page);
+  } else {
+    localPage.value = page;
+  }
+}
+
+const paginatedRows = computed(() => {
+  if (!props.paginate || props.serverSide) return props.rows;
+  const start = (localPage.value - 1) * props.pageSize;
+  return props.rows.slice(start, start + props.pageSize);
 });
 </script>

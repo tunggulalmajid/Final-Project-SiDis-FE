@@ -10,8 +10,8 @@ export const masterService = {
   },
 
   // Puskesmas
-  listPuskesmas() {
-    return apiClient.get('/api/v1/master/puskesmas');
+  listPuskesmas(params = {}) {
+    return apiClient.get('/api/v1/master/puskesmas', { params });
   },
   createPuskesmas(payload) {
     return apiClient.post('/api/v1/master/puskesmas', payload);
@@ -46,8 +46,8 @@ export const masterService = {
   },
 
   // Balita
-  listBalita() {
-    return apiClient.get('/api/v1/master/balita');
+  listBalita(params = {}) {
+    return apiClient.get('/api/v1/master/balita', { params });
   },
   getBalita(uuid) {
     return apiClient.get(`/api/v1/master/balita/${uuid}`);

@@ -78,6 +78,15 @@
             </button>
           </div>
         </BaseCard>
+
+        <div v-if="totalConsultations > pageSize" class="rounded-card border border-sea-fog shadow-xl overflow-hidden">
+          <BasePagination
+            :current-page="currentPage"
+            :total-items="totalConsultations"
+            :page-size="pageSize"
+            @update:current-page="onPageChange"
+          />
+        </div>
       </div>
     </div>
 
@@ -116,6 +125,7 @@ import BaseSelect from '@/components/common/BaseSelect.vue';
 import StatusBadge from '@/components/common/StatusBadge.vue';
 import EmptyState from '@/components/common/EmptyState.vue';
 import BaseModal from '@/components/common/BaseModal.vue';
+import BasePagination from '@/components/common/BasePagination.vue';
 import { masterService } from '@/services/masterService';
 import { consultationService } from '@/services/consultationService';
 import { useToastStore } from '@/stores/toastStore';
@@ -127,6 +137,9 @@ const balitaOptions = computed(() =>
   balitaList.value.map((b) => ({ label: b.nama_balita, value: b.uuid }))
 );
 const consultations = ref([]);
+const currentPage = ref(1);
+const pageSize = 5;
+const totalConsultations = ref(0);
 const submitting = ref(false);
 const detailModal = ref(false);
 const selectedDetail = ref(null);
@@ -136,13 +149,23 @@ const form = reactive({
   keluhan_utama: ''
 });
 
+async function fetchConsultations(page = currentPage.value) {
+  currentPage.value = page;
+  const cRes = await consultationService.listConsultations({ page, limit: pageSize });
+  consultations.value = cRes.data || [];
+  totalConsultations.value = cRes.meta?.total ?? consultations.value.length;
+}
+
+async function onPageChange(page) {
+  await fetchConsultations(page);
+}
+
 async function fetchData() {
-  const [bRes, cRes] = await Promise.all([
+  const [bRes] = await Promise.all([
     masterService.listBalita(),
-    consultationService.listConsultations()
+    fetchConsultations(1)
   ]);
   balitaList.value = bRes.data || [];
-  consultations.value = cRes.data || [];
   if (balitaList.value.length > 0 && !form.balita_uuid) {
     form.balita_uuid = balitaList.value[0].uuid;
   }

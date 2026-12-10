@@ -1,8 +1,8 @@
 import apiClient from './apiClient';
 
 export const measurementService = {
-  listSchedules() {
-    return apiClient.get('/api/v1/schedules');
+  listSchedules(params = {}) {
+    return apiClient.get('/api/v1/schedules', { params });
   },
   createSchedule(payload) {
     return apiClient.post('/api/v1/schedules', payload);
@@ -19,7 +19,7 @@ export const measurementService = {
   calculateNutrition(payload) {
     return apiClient.post('/api/v1/nutrition/calculate', payload);
   },
-  listSimulations() {
-    return apiClient.get('/api/v1/nutrition/simulations');
+  listSimulations(params = {}) {
+    return apiClient.get('/api/v1/nutrition/simulations', { params });
   }
 };

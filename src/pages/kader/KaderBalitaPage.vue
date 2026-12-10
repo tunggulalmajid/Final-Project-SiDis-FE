@@ -3,7 +3,7 @@
     <div class="space-y-5">
       <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div class="w-full sm:w-80">
-          <BaseInput v-model="search" placeholder="Cari nama balita atau orang tua...">
+          <BaseInput v-model="search" placeholder="Cari nama balita atau orang tua..." @keyup.enter="fetchBalitaPage(1)">
             <template #prefix>
               <Search class="w-4 h-4 text-pale-steel" />
             </template>
@@ -18,8 +18,13 @@
 
       <DataTable
         :columns="columns"
-        :rows="filteredRows"
+        :rows="rows"
         :loading="loading"
+        server-side
+        :current-page="currentPage"
+        :total-items="totalItems"
+        :page-size="pageSize"
+        @page-change="fetchBalitaPage"
         empty-title="Belum ada data balita"
         empty-description="Klik 'Daftarkan Balita' untuk menambahkan data balita baru."
       >
@@ -98,7 +103,7 @@
 </template>
 
 <script setup>
-import { ref, reactive, computed, onMounted } from 'vue';
+import { ref, reactive, computed, watch, onMounted } from 'vue';
 import { RouterLink } from 'vue-router';
 import { Search, Plus } from 'lucide-vue-next';
 import DashboardLayout from '@/components/layouts/DashboardLayout.vue';
@@ -130,6 +135,9 @@ const saving = ref(false);
 const modalOpen = ref(false);
 const editingUuid = ref(null);
 const search = ref('');
+const currentPage = ref(1);
+const pageSize = 10;
+const totalItems = ref(0);
 
 const form = reactive({
   orang_tua_uuid: '',
@@ -151,31 +159,38 @@ const columns = [
   { key: 'actions', label: 'Aksi' }
 ];
 
-const filteredRows = computed(() => {
-  const q = search.value.trim().toLowerCase();
-  if (!q) return rows.value;
-  return rows.value.filter(
-    (r) =>
-      r.nama_balita?.toLowerCase().includes(q) ||
-      r.nama_orang_tua?.toLowerCase().includes(q)
-  );
-});
+async function fetchBalitaPage(page = currentPage.value) {
+  loading.value = true;
+  currentPage.value = page;
+  try {
+    const params = { page, limit: pageSize };
+    if (search.value.trim()) params.q = search.value.trim();
+    const bRes = await masterService.listBalita(params);
+    rows.value = bRes.data || [];
+    totalItems.value = bRes.meta?.total ?? rows.value.length;
+  } finally {
+    loading.value = false;
+  }
+}
 
 async function fetchAll() {
   loading.value = true;
   try {
-    const [bRes, uRes, pyRes] = await Promise.all([
-      masterService.listBalita(),
+    const [, uRes, pyRes] = await Promise.all([
+      fetchBalitaPage(1),
       masterService.listUsers({ role: 'masyarakat' }),
       masterService.listPosyandu()
     ]);
-    rows.value = bRes.data || [];
     parents.value = uRes.data || [];
     posyanduList.value = pyRes.data || [];
   } finally {
     loading.value = false;
   }
 }
+
+watch(search, (val) => {
+  if (!val) fetchBalitaPage(1);
+});
 
 function openCreate() {
   editingUuid.value = null;
