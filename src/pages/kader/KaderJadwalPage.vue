@@ -1,7 +1,29 @@
 <template>
   <DashboardLayout title="Jadwal Kegiatan Posyandu">
     <div class="space-y-5">
-      <div class="flex justify-end">
+      <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+        <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 flex-1">
+          <div class="w-full sm:w-72">
+            <BaseInput
+              v-model="search"
+              placeholder="Cari judul atau lokasi jadwal..."
+              @keyup.enter="fetchSchedulesPage(1)"
+            >
+              <template #prefix>
+                <Search class="w-4 h-4 text-pale-steel" />
+              </template>
+            </BaseInput>
+          </div>
+          <div v-if="auth.role === 'puskesmas' || auth.role === 'admin'" class="w-full sm:w-64">
+            <BaseSelect
+              v-model="filterPosyanduUuid"
+              placeholder="Semua Posyandu"
+              :options="filterPosyanduOptions"
+              @change="fetchSchedulesPage(1)"
+            />
+          </div>
+        </div>
+
         <BaseButton @click="openCreate">
           <Plus class="w-4 h-4" />
           <span>Buat Jadwal Baru</span>
@@ -12,6 +34,11 @@
         :columns="columns"
         :rows="schedules"
         :loading="loading"
+        server-side
+        :current-page="currentPage"
+        :total-items="totalItems"
+        :page-size="pageSize"
+        @page-change="fetchSchedulesPage"
         empty-title="Belum ada jadwal Posyandu"
         empty-description="Buat jadwal kegiatan baru untuk mengirimkan notifikasi otomatis ke orang tua."
       >
@@ -69,8 +96,8 @@
 </template>
 
 <script setup>
-import { ref, reactive, computed, onMounted } from 'vue';
-import { Plus } from 'lucide-vue-next';
+import { ref, reactive, computed, watch, onMounted } from 'vue';
+import { Plus, Search } from 'lucide-vue-next';
 import DashboardLayout from '@/components/layouts/DashboardLayout.vue';
 import BaseButton from '@/components/common/BaseButton.vue';
 import BaseInput from '@/components/common/BaseInput.vue';
@@ -92,9 +119,18 @@ const posyanduList = ref([]);
 const posyanduOptions = computed(() =>
   posyanduList.value.map((py) => ({ label: py.nama_posyandu, value: py.uuid }))
 );
+const filterPosyanduOptions = computed(() => [
+  { label: 'Semua Posyandu', value: '' },
+  ...posyanduOptions.value
+]);
 const loading = ref(false);
 const saving = ref(false);
 const modalOpen = ref(false);
+const search = ref('');
+const filterPosyanduUuid = ref('');
+const currentPage = ref(1);
+const pageSize = 10;
+const totalItems = ref(0);
 
 const form = reactive({
   posyandu_uuid: '',
@@ -114,14 +150,32 @@ const columns = [
   { key: 'actions', label: 'Ubah Status' }
 ];
 
+async function fetchSchedulesPage(page = currentPage.value) {
+  loading.value = true;
+  currentPage.value = page;
+  try {
+    const params = { page, limit: pageSize };
+    if (search.value.trim()) params.q = search.value.trim();
+    if (filterPosyanduUuid.value) params.posyandu_uuid = filterPosyanduUuid.value;
+    const sRes = await measurementService.listSchedules(params);
+    schedules.value = sRes.data || [];
+    totalItems.value = sRes.meta?.total ?? schedules.value.length;
+  } finally {
+    loading.value = false;
+  }
+}
+
+watch(search, (val) => {
+  if (!val) fetchSchedulesPage(1);
+});
+
 async function fetchAll() {
   loading.value = true;
   try {
-    const [sRes, pyRes] = await Promise.all([
-      measurementService.listSchedules(),
+    const [, pyRes] = await Promise.all([
+      fetchSchedulesPage(1),
       masterService.listPosyandu()
     ]);
-    schedules.value = sRes.data || [];
     posyanduList.value = pyRes.data || [];
   } finally {
     loading.value = false;

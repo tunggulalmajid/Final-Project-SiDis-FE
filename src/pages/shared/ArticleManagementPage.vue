@@ -1,7 +1,30 @@
 <template>
   <DashboardLayout title="Manajemen Artikel Edukasi">
     <div class="space-y-5">
-      <div class="flex justify-end">
+      <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+        <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 flex-1">
+          <div class="w-full sm:w-72">
+            <BaseInput
+              v-model="search"
+              placeholder="Cari judul artikel..."
+              @keyup.enter="fetchArticles(1)"
+            >
+              <template #prefix>
+                <Search class="w-4 h-4 text-pale-steel" />
+              </template>
+            </BaseInput>
+          </div>
+          <div class="w-full sm:w-60">
+            <BaseSelect
+              v-model="filterKategori"
+              placeholder="Semua Kategori"
+              :options="filterKategoriOptions"
+              :searchable="false"
+              @change="fetchArticles(1)"
+            />
+          </div>
+        </div>
+
         <BaseButton @click="openCreate">
           <Plus class="w-4 h-4" />
           <span>Tulis Artikel Baru</span>
@@ -12,6 +35,11 @@
         :columns="columns"
         :rows="articles"
         :loading="loading"
+        server-side
+        :current-page="currentPage"
+        :total-items="totalItems"
+        :page-size="pageSize"
+        @page-change="fetchArticles"
         empty-title="Belum ada artikel"
         empty-description="Buat artikel edukasi gizi dan kesehatan untuk masyarakat."
       >
@@ -132,8 +160,8 @@
 </template>
 
 <script setup>
-import { ref, reactive, onMounted } from 'vue';
-import { Plus, Upload, Trash2, ImageIcon } from 'lucide-vue-next';
+import { ref, reactive, watch, onMounted } from 'vue';
+import { Plus, Upload, Trash2, ImageIcon, Search } from 'lucide-vue-next';
 import DashboardLayout from '@/components/layouts/DashboardLayout.vue';
 import BaseButton from '@/components/common/BaseButton.vue';
 import BaseInput from '@/components/common/BaseInput.vue';
@@ -153,6 +181,11 @@ const saving = ref(false);
 const uploadingThumb = ref(false);
 const modalOpen = ref(false);
 const editingUuid = ref(null);
+const search = ref('');
+const filterKategori = ref('');
+const currentPage = ref(1);
+const pageSize = 10;
+const totalItems = ref(0);
 
 const form = reactive({
   judul: '',
@@ -170,6 +203,10 @@ const kategoriOptions = [
   { label: 'Tumbuh Kembang', value: 'tumbuh_kembang' },
   { label: 'Kesehatan Ibu', value: 'kesehatan_ibu' }
 ];
+const filterKategoriOptions = [
+  { label: 'Semua Kategori', value: '' },
+  ...kategoriOptions
+];
 
 const statusOptions = [
   { label: 'Draft', value: 'draft' },
@@ -185,15 +222,24 @@ const columns = [
   { key: 'actions', label: 'Aksi' }
 ];
 
-async function fetchArticles() {
+async function fetchArticles(page = currentPage.value) {
   loading.value = true;
+  currentPage.value = page;
   try {
-    const res = await contentService.listArticles();
+    const params = { page, limit: pageSize };
+    if (search.value.trim()) params.q = search.value.trim();
+    if (filterKategori.value) params.kategori = filterKategori.value;
+    const res = await contentService.listArticles(params);
     articles.value = res.data || [];
+    totalItems.value = res.meta?.total ?? articles.value.length;
   } finally {
     loading.value = false;
   }
 }
+
+watch(search, (val) => {
+  if (!val) fetchArticles(1);
+});
 
 function openCreate() {
   editingUuid.value = null;

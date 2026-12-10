@@ -1,10 +1,38 @@
 <template>
   <DashboardLayout title="Antrean & Tindak Lanjut Konsultasi">
     <div class="space-y-5">
+      <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
+        <div class="w-full sm:w-80">
+          <BaseInput
+            v-model="search"
+            placeholder="Cari kode tiket atau nama balita..."
+            @keyup.enter="fetchConsultations(1)"
+          >
+            <template #prefix>
+              <Search class="w-4 h-4 text-pale-steel" />
+            </template>
+          </BaseInput>
+        </div>
+        <div class="w-full sm:w-60">
+          <BaseSelect
+            v-model="filterStatus"
+            placeholder="Semua Status"
+            :options="statusFilterOptions"
+            :searchable="false"
+            @change="fetchConsultations(1)"
+          />
+        </div>
+      </div>
+
       <DataTable
         :columns="columns"
         :rows="consultations"
         :loading="loading"
+        server-side
+        :current-page="currentPage"
+        :total-items="totalItems"
+        :page-size="pageSize"
+        @page-change="fetchConsultations"
         empty-title="Belum ada tiket konsultasi"
         empty-description="Tiket konsultasi yang masuk akan muncul di sini."
       >
@@ -131,10 +159,12 @@
 </template>
 
 <script setup>
-import { ref, reactive, onMounted } from 'vue';
+import { ref, reactive, watch, onMounted } from 'vue';
+import { Search } from 'lucide-vue-next';
 import DashboardLayout from '@/components/layouts/DashboardLayout.vue';
 import BaseButton from '@/components/common/BaseButton.vue';
 import BaseInput from '@/components/common/BaseInput.vue';
+import BaseSelect from '@/components/common/BaseSelect.vue';
 import DataTable from '@/components/common/DataTable.vue';
 import StatusBadge from '@/components/common/StatusBadge.vue';
 import BaseModal from '@/components/common/BaseModal.vue';
@@ -145,6 +175,19 @@ import { useToastStore } from '@/stores/toastStore';
 const toast = useToastStore();
 const consultations = ref([]);
 const loading = ref(false);
+const search = ref('');
+const filterStatus = ref('');
+const currentPage = ref(1);
+const pageSize = 10;
+const totalItems = ref(0);
+
+const statusFilterOptions = [
+  { label: 'Semua Status', value: '' },
+  { label: 'Menunggu Konfirmasi', value: 'menunggu_konfirmasi' },
+  { label: 'Dikonfirmasi', value: 'dikonfirmasi' },
+  { label: 'Selesai', value: 'selesai' },
+  { label: 'Ditolak', value: 'ditolak' }
+];
 const saving = ref(false);
 const confirmModal = ref(false);
 const followUpModal = ref(false);
@@ -172,15 +215,24 @@ const columns = [
   { key: 'actions', label: 'Aksi' }
 ];
 
-async function fetchConsultations() {
+async function fetchConsultations(page = currentPage.value) {
   loading.value = true;
+  currentPage.value = page;
   try {
-    const res = await consultationService.listConsultations();
+    const params = { page, limit: pageSize };
+    if (search.value.trim()) params.q = search.value.trim();
+    if (filterStatus.value) params.status = filterStatus.value;
+    const res = await consultationService.listConsultations(params);
     consultations.value = res.data || [];
+    totalItems.value = res.meta?.total ?? consultations.value.length;
   } finally {
     loading.value = false;
   }
 }
+
+watch(search, (val) => {
+  if (!val) fetchConsultations(1);
+});
 
 function openConfirm(row) {
   activeTicket.value = row;

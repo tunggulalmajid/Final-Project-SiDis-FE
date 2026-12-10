@@ -1,14 +1,46 @@
 <template>
   <DashboardLayout title="Manajemen Akun Petugas & Pengguna">
     <div class="space-y-5">
-      <div class="flex justify-end">
+      <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+        <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 flex-1">
+          <div class="w-full sm:w-72">
+            <BaseInput
+              v-model="search"
+              placeholder="Cari nama atau email akun..."
+              @keyup.enter="fetchUsersPage(1)"
+            >
+              <template #prefix>
+                <Search class="w-4 h-4 text-pale-steel" />
+              </template>
+            </BaseInput>
+          </div>
+          <div class="w-full sm:w-56">
+            <BaseSelect
+              v-model="filterRole"
+              placeholder="Semua Peran"
+              :options="filterRoleOptions"
+              :searchable="false"
+              @change="fetchUsersPage(1)"
+            />
+          </div>
+        </div>
+
         <BaseButton @click="openCreate">
           <Plus class="w-4 h-4" />
           <span>Tambah Akun Petugas</span>
         </BaseButton>
       </div>
 
-      <DataTable :columns="columns" :rows="rows" :loading="loading">
+      <DataTable
+        :columns="columns"
+        :rows="rows"
+        :loading="loading"
+        server-side
+        :current-page="currentPage"
+        :total-items="totalItems"
+        :page-size="pageSize"
+        @page-change="fetchUsersPage"
+      >
         <template #cell-role="{ row }">
           <StatusBadge :label="formatRoleLabel(row.role)" variant="info" />
         </template>
@@ -59,8 +91,8 @@
 </template>
 
 <script setup>
-import { ref, reactive, computed, onMounted } from 'vue';
-import { Plus } from 'lucide-vue-next';
+import { ref, reactive, computed, watch, onMounted } from 'vue';
+import { Plus, Search } from 'lucide-vue-next';
 import DashboardLayout from '@/components/layouts/DashboardLayout.vue';
 import BaseButton from '@/components/common/BaseButton.vue';
 import BaseInput from '@/components/common/BaseInput.vue';
@@ -82,6 +114,10 @@ const roleOptions = [
   { label: 'Admin Sistem', value: 'admin' },
   { label: 'Masyarakat', value: 'masyarakat' }
 ];
+const filterRoleOptions = [
+  { label: 'Semua Peran', value: '' },
+  ...roleOptions
+];
 const puskesmasOptions = computed(() =>
   puskesmasList.value.map((pk) => ({ label: pk.nama_puskesmas, value: pk.uuid }))
 );
@@ -91,6 +127,11 @@ const posyanduOptions = computed(() =>
 const loading = ref(false);
 const saving = ref(false);
 const modalOpen = ref(false);
+const search = ref('');
+const filterRole = ref('');
+const currentPage = ref(1);
+const pageSize = 10;
+const totalItems = ref(0);
 
 const form = reactive({
   nama_lengkap: '',
@@ -109,15 +150,33 @@ const columns = [
   { key: 'unit', label: 'Unit Penugasan' }
 ];
 
+async function fetchUsersPage(page = currentPage.value) {
+  loading.value = true;
+  currentPage.value = page;
+  try {
+    const params = { page, limit: pageSize };
+    if (search.value.trim()) params.q = search.value.trim();
+    if (filterRole.value) params.role = filterRole.value;
+    const uRes = await masterService.listUsers(params);
+    rows.value = uRes.data || [];
+    totalItems.value = uRes.meta?.total ?? rows.value.length;
+  } finally {
+    loading.value = false;
+  }
+}
+
+watch(search, (val) => {
+  if (!val) fetchUsersPage(1);
+});
+
 async function fetchAll() {
   loading.value = true;
   try {
-    const [uRes, pkRes, pyRes] = await Promise.all([
-      masterService.listUsers(),
+    const [, pkRes, pyRes] = await Promise.all([
+      fetchUsersPage(1),
       masterService.listPuskesmas(),
       masterService.listPosyandu()
     ]);
-    rows.value = uRes.data || [];
     puskesmasList.value = pkRes.data || [];
     posyanduList.value = pyRes.data || [];
   } finally {

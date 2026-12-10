@@ -1,14 +1,35 @@
 <template>
   <DashboardLayout title="Manajemen Data Puskesmas">
     <div class="space-y-5">
-      <div class="flex justify-end">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div class="w-full sm:w-80">
+          <BaseInput
+            v-model="search"
+            placeholder="Cari nama, kode, atau kecamatan..."
+            @keyup.enter="fetchPuskesmasPage(1)"
+          >
+            <template #prefix>
+              <Search class="w-4 h-4 text-pale-steel" />
+            </template>
+          </BaseInput>
+        </div>
+
         <BaseButton @click="openCreate">
           <Plus class="w-4 h-4" />
           <span>Tambah Puskesmas</span>
         </BaseButton>
       </div>
 
-      <DataTable :columns="columns" :rows="rows" :loading="loading">
+      <DataTable
+        :columns="columns"
+        :rows="rows"
+        :loading="loading"
+        server-side
+        :current-page="currentPage"
+        :total-items="totalItems"
+        :page-size="pageSize"
+        @page-change="fetchPuskesmasPage"
+      >
         <template #cell-actions="{ row }">
           <div class="flex gap-2">
             <BaseButton size="sm" variant="outline" @click="openEdit(row)">Edit</BaseButton>
@@ -41,8 +62,8 @@
 </template>
 
 <script setup>
-import { ref, reactive, computed, onMounted } from 'vue';
-import { Plus } from 'lucide-vue-next';
+import { ref, reactive, computed, watch, onMounted } from 'vue';
+import { Plus, Search } from 'lucide-vue-next';
 import DashboardLayout from '@/components/layouts/DashboardLayout.vue';
 import BaseButton from '@/components/common/BaseButton.vue';
 import BaseInput from '@/components/common/BaseInput.vue';
@@ -62,6 +83,10 @@ const loading = ref(false);
 const saving = ref(false);
 const modalOpen = ref(false);
 const editingUuid = ref(null);
+const search = ref('');
+const currentPage = ref(1);
+const pageSize = 10;
+const totalItems = ref(0);
 
 const form = reactive({
   kode_puskesmas: '',
@@ -79,14 +104,31 @@ const columns = [
   { key: 'actions', label: 'Aksi' }
 ];
 
+async function fetchPuskesmasPage(page = currentPage.value) {
+  loading.value = true;
+  currentPage.value = page;
+  try {
+    const params = { page, limit: pageSize };
+    if (search.value.trim()) params.q = search.value.trim();
+    const pkRes = await masterService.listPuskesmas(params);
+    rows.value = pkRes.data || [];
+    totalItems.value = pkRes.meta?.total ?? rows.value.length;
+  } finally {
+    loading.value = false;
+  }
+}
+
+watch(search, (val) => {
+  if (!val) fetchPuskesmasPage(1);
+});
+
 async function fetchAll() {
   loading.value = true;
   try {
-    const [pkRes, kecRes] = await Promise.all([
-      masterService.listPuskesmas(),
+    const [, kecRes] = await Promise.all([
+      fetchPuskesmasPage(1),
       masterService.listKecamatan()
     ]);
-    rows.value = pkRes.data || [];
     kecamatanList.value = kecRes.data || [];
   } finally {
     loading.value = false;

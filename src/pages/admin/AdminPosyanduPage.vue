@@ -1,14 +1,45 @@
 <template>
   <DashboardLayout title="Manajemen Unit Posyandu">
     <div class="space-y-5">
-      <div class="flex justify-end">
+      <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+        <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 flex-1">
+          <div class="w-full sm:w-72">
+            <BaseInput
+              v-model="search"
+              placeholder="Cari nama Posyandu atau desa..."
+              @keyup.enter="fetchPosyanduPage(1)"
+            >
+              <template #prefix>
+                <Search class="w-4 h-4 text-pale-steel" />
+              </template>
+            </BaseInput>
+          </div>
+          <div class="w-full sm:w-72">
+            <BaseSelect
+              v-model="filterPuskesmasUuid"
+              placeholder="Semua Puskesmas"
+              :options="filterPuskesmasOptions"
+              @change="fetchPosyanduPage(1)"
+            />
+          </div>
+        </div>
+
         <BaseButton @click="openCreate">
           <Plus class="w-4 h-4" />
           <span>Tambah Posyandu</span>
         </BaseButton>
       </div>
 
-      <DataTable :columns="columns" :rows="rows" :loading="loading">
+      <DataTable
+        :columns="columns"
+        :rows="rows"
+        :loading="loading"
+        server-side
+        :current-page="currentPage"
+        :total-items="totalItems"
+        :page-size="pageSize"
+        @page-change="fetchPosyanduPage"
+      >
         <template #cell-status_aktif="{ row }">
           <StatusBadge :label="row.status_aktif ? 'Aktif' : 'Nonaktif'" :variant="row.status_aktif ? 'healthy' : 'attention'" />
         </template>
@@ -54,8 +85,8 @@
 </template>
 
 <script setup>
-import { ref, reactive, computed, onMounted } from 'vue';
-import { Plus } from 'lucide-vue-next';
+import { ref, reactive, computed, watch, onMounted } from 'vue';
+import { Plus, Search } from 'lucide-vue-next';
 import DashboardLayout from '@/components/layouts/DashboardLayout.vue';
 import BaseButton from '@/components/common/BaseButton.vue';
 import BaseInput from '@/components/common/BaseInput.vue';
@@ -76,6 +107,10 @@ const puskesmasOptions = computed(() =>
     value: pk.uuid
   }))
 );
+const filterPuskesmasOptions = computed(() => [
+  { label: 'Semua Puskesmas', value: '' },
+  ...puskesmasOptions.value
+]);
 const desaOptions = computed(() =>
   desaList.value.map((d) => ({
     label: `${d.tipe} ${d.nama_desa_kelurahan}`,
@@ -87,6 +122,11 @@ const loadingDesa = ref(false);
 const saving = ref(false);
 const modalOpen = ref(false);
 const editingUuid = ref(null);
+const search = ref('');
+const filterPuskesmasUuid = ref('');
+const currentPage = ref(1);
+const pageSize = 10;
+const totalItems = ref(0);
 
 const form = reactive({
   puskesmas_uuid: '',
@@ -105,14 +145,32 @@ const columns = [
   { key: 'actions', label: 'Aksi' }
 ];
 
+async function fetchPosyanduPage(page = currentPage.value) {
+  loading.value = true;
+  currentPage.value = page;
+  try {
+    const params = { page, limit: pageSize };
+    if (search.value.trim()) params.q = search.value.trim();
+    if (filterPuskesmasUuid.value) params.puskesmas_uuid = filterPuskesmasUuid.value;
+    const pyRes = await masterService.listPosyandu(params);
+    rows.value = pyRes.data || [];
+    totalItems.value = pyRes.meta?.total ?? rows.value.length;
+  } finally {
+    loading.value = false;
+  }
+}
+
+watch(search, (val) => {
+  if (!val) fetchPosyanduPage(1);
+});
+
 async function fetchAll() {
   loading.value = true;
   try {
-    const [pyRes, pkRes] = await Promise.all([
-      masterService.listPosyandu(),
+    const [, pkRes] = await Promise.all([
+      fetchPosyanduPage(1),
       masterService.listPuskesmas()
     ]);
-    rows.value = pyRes.data || [];
     puskesmasList.value = pkRes.data || [];
   } finally {
     loading.value = false;
